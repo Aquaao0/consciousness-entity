@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>後人類的生命形態 - 電子意識體</title>
+<style>
+:root{--bg:#04030d;--tx:#e8e4f0;--mut:#8a87a0;--ln:#1e1c3a;--cold:#a0b8ff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+nav{display:flex;gap:.5rem;padding:.8rem 1rem;border-bottom:1px solid var(--ln);flex-wrap:wrap;align-items:center}
+nav b{margin-right:1rem;letter-spacing:.08em}
+button{background:none;border:1px solid var(--ln);color:var(--mut);padding:.45rem .8rem;font:inherit;font-size:.82rem;cursor:pointer}
+button:hover{color:var(--tx);border-color:#3a3860}
+button.on{color:var(--cold);border-color:var(--cold);background:#0d0c25}
+canvas{display:block;width:100%;aspect-ratio:960/600;background:radial-gradient(ellipse at 50% 50%,#0c0a28,var(--bg) 75%)}
+#ctl{display:flex;flex-wrap:wrap;gap:.4rem;padding:.8rem 1rem;align-items:center}
+#cap{padding:.2rem 1rem 1.4rem;font-size:.86rem;color:var(--mut);line-height:1.7;max-width:62rem}
+#cap b{color:var(--tx);margin-right:.6rem}
+#prem{padding:.7rem 1rem;font-size:.82rem;color:var(--mut);line-height:1.7;border-bottom:1px solid var(--ln)}#prem summary{cursor:pointer;color:var(--cold);margin-top:.3rem}#prem ul{margin:.4rem 0 0 1.2rem}
+label{font-size:.8rem;color:var(--mut);display:flex;gap:.5rem;align-items:center;margin-left:.6rem}
+</style></head><body>
+<nav><b>後人類的生命形態 - 電子意識體</b><button data-tab="state" class="on">狀態</button><button data-tab="inter">互動</button><button data-tab="zoo">展演</button><button id="snd" style="margin-left:auto">聲音：關</button></nav>
+<div id="prem"><p id="pd"></p><details><summary>外觀上的電子符號對照</summary><ul><li>膜面的 16 進位字元環：意識的專屬 ID 與狀態暫存，活躍時刷新更快、情緒激動時轉紅</li><li>膜內的多邊形網格與掃描線：意識被「資料化」後的結構，是上傳留下的數位骨架</li><li>核心的晶片與接腳、ID 標籤：自我認同的暫存器，脈動即時脈</li><li>樹突上的方形接腳與方塊封包：訊號以資料封包傳遞，不是連續的光</li><li>軸突髓鞘上的位元字串：向外表達的資料串流</li><li>突觸間隙的 READ_MEM → DENIED：記憶無法被他者直接讀取（規則 5）</li></ul></details></div>
+<canvas id="c" aria-label="意識體在系統中的狀態、環境與互動"></canvas>
+<div id="ctl"></div><div id="cap"></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=960,H=600,dpr=Math.min(devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,u)=>a+(b-a)*u;
+function mul(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mk(seed){const r=mul(seed);const a=Array.from({length:8},(_,i)=>({a:i/8*TAU+(r()-.5)*.3,l:.7+r()*.3,ph:r()*TAU,k:[.55+(r()-.5)*.4,-.5+(r()-.5)*.3],s:r()}));a.id=Math.floor(r()*65535).toString(16).toUpperCase().padStart(4,'0');return a}
+const T0=mk(3),TA=mk(5),TB=mk(9),TC=mk(2);
+let tab='state',st='rest',t=0,dt=0,ageV=.45,fx=[],acc=0;
+function glow(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${c},${a})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ln(x0,y0,x1,y1,w,e){ctx.lineCap='round';ctx.strokeStyle='rgba(90,110,230,.35)';ctx.lineWidth=w+2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.strokeStyle=`rgba(${160+e*60|0},${184-e*90|0},${255-e*110|0},.85)`;ctx.lineWidth=w;ctx.stroke()}
+function drawEnt(x,y,R,tr,o={}){
+ const g=o.g??1,age=o.age??ageV,ten=o.ten??.28,emo=o.emo??.04,hz=o.hz??.4,ph=o.ph||0,sc=1+ten*.12+Math.sin(t*hz*.5+ph)*.01;
+ const rad=a=>R*sc*(1+.03*Math.sin(2*a+t*.2+ph)+(.012+age*.05)*(1-emo*.5)*(Math.sin(3*a+t*.3)+.7*Math.sin(5*a-t*.4)+.5*age*Math.sin(9*a+t*.5))+emo*.035*Math.sin(4*a+t*2.2));
+ ctx.save();ctx.globalAlpha=o.al??1;
+ if(!o.mini)tr.forEach((d,i)=>{
+  if(o.skip&&o.skip(d.a))return;
+  const a=d.a+Math.sin(t*.6+d.ph)*.05,r0=rad(a)-2,L=R*.85*d.l*g;if(L<2)return;
+  const x0=x+Math.cos(a)*r0,y0=y+Math.sin(a)*r0,x1=x+Math.cos(a)*(r0+L),y1=y+Math.sin(a)*(r0+L);
+  ln(x0,y0,x1,y1,3,emo);ctx.fillStyle='rgba(190,205,255,.8)';ctx.fillRect(x1-2,y1-2,4,4);
+  const kg=clamp((age-.1)*3,0,1)*g;
+  const spine=(px,py,an,k)=>{const hx=px+Math.cos(an+1.2)*6,hy=py+Math.sin(an+1.2)*6,b=o.lit?Math.pow(Math.max(0,Math.sin(t*1.5+(i*3+k)*1.9)),6):0;
+   ctx.strokeStyle='rgba(170,190,255,.5)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(hx,hy);ctx.stroke();
+   ctx.fillStyle=o.dark>.5?'rgba(80,85,120,.6)':b>.1?`rgba(255,212,100,${.5+b*.5})`:'rgba(190,205,255,.75)';const q=1.7+b*1.6;ctx.fillRect(hx-q,hy-q,2*q,2*q);if(b>.2)glow(hx,hy,9,'255,200,80',b*.5)};
+  if(d.s<age+.3)spine((x0+x1)/2,(y0+y1)/2,a,0);
+  if(kg>.05)d.k.forEach((kr,j)=>{const ka=a+kr,kl=L*.6*kg,x2=x1+Math.cos(ka)*kl,y2=y1+Math.sin(ka)*kl;ln(x1,y1,x2,y2,2,emo);spine(x2,y2,ka,j+1)});
+ });
+ const n=o.mini?28:120;ctx.beginPath();for(let i=0;i<=n;i++){const a=i/n*TAU,r=rad(a);i?ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();
+ const er=emo*60|0,gr=ctx.createRadialGradient(x,y,0,x,y,R*sc);gr.addColorStop(0,`rgba(${er},8,${50-er/3|0},.93)`);gr.addColorStop(.6,`rgba(${er/2|0},6,30,.95)`);gr.addColorStop(1,'rgba(4,3,18,.98)');
+ ctx.fillStyle=gr;ctx.fill();if(!o.mini){ctx.save();ctx.clip();mesh(x,y,R*sc,ph,o);ctx.restore()}
+ const hs=(t*15+ph*30)%360;ctx.strokeStyle=`hsla(${hs},60%,70%,.6)`;ctx.lineWidth=o.mini?1:2.5;ctx.stroke();
+ if(!o.mini){ctx.strokeStyle=`hsla(${(hs+60)%360},60%,70%,.35)`;ctx.lineWidth=1.2;ctx.stroke()}if(!o.mini)digi(x,y,R,rad,o);
+ if(o.cold)glow(x,y,R*.9,'160,200,255',.25*o.cold);
+ const cp=.5+.5*Math.sin(t*hz*TAU+ph),cr=(7+cp*4)*(R/95+.3);
+ glow(x,y,cr*3,`${200+emo*55|0},${220-emo*120|0},${255-emo*100|0}`,.85);ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(x,y,cr*.28,0,TAU);ctx.fill();if(!o.mini)chip(x,y,cr,R,tr,o);
+ ctx.restore();
+}
+const HEX='0123456789ABCDEF';
+function digi(x,y,R,rad,o){
+ const n=Math.round(R*.55),hz=o.hz??.4,em=o.emo??.04,dk=1-(o.dark||0)*.8;
+ ctx.save();ctx.font=Math.max(8,R*.1|0)+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let i=0;i<n;i++){
+  const a=i/n*TAU+t*.04*(1+hz),r=rad(a)-R*.09,ch=HEX[(i*7+Math.floor(t*(2+hz*3)*(1+i%3*.5)))%16];
+  ctx.save();ctx.translate(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.rotate(a+Math.PI/2);
+  ctx.fillStyle=`rgba(${170+em*70|0},${200-em*110|0},${255-em*120|0},${(i%6===0?.6:.28)*dk})`;ctx.fillText(ch,0,0);ctx.restore();
+ }
+ ctx.restore();
+}
+function mesh(x,y,Rs,ph,o){
+ const hz=o.hz??.4,pts=[[.38,6],[.68,10],[.95,14]].map(([r,n],k)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU+t*.05*(k%2?-1:1)+ph;return[x+Math.cos(a)*r*Rs,y+Math.sin(a)*r*Rs]}));
+ ctx.strokeStyle=`rgba(130,160,255,${.1+hz*.06})`;ctx.lineWidth=.7;ctx.beginPath();
+ for(let k=0;k<3;k++){const A=pts[k];A.forEach((p,i)=>{const q=A[(i+1)%A.length];ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);if(k<2){const B=pts[k+1],j=Math.round(i/A.length*B.length)%B.length,j2=(j+1)%B.length;ctx.moveTo(p[0],p[1]);ctx.lineTo(B[j][0],B[j][1]);ctx.moveTo(p[0],p[1]);ctx.lineTo(B[j2][0],B[j2][1])}})}
+ ctx.stroke();ctx.fillStyle='rgba(190,210,255,.35)';pts.forEach(A=>A.forEach(p=>ctx.fillRect(p[0]-1.2,p[1]-1.2,2.4,2.4)));
+ ctx.fillStyle='rgba(150,180,255,.04)';const off=(t*14)%6;for(let yy=y-Rs+off;yy<y+Rs;yy+=6)ctx.fillRect(x-Rs,yy,2*Rs,1.2);
+}
+function chip(x,y,cr,R,tr,o){
+ const s=cr*.95;ctx.save();ctx.translate(x,y);ctx.rotate(t*.12);ctx.strokeStyle='rgba(235,240,255,.6)';ctx.lineWidth=1;ctx.strokeRect(-s,-s,2*s,2*s);
+ ctx.beginPath();for(let i=0;i<6;i++){const u=-s+(i+.5)*2*s/6;ctx.moveTo(u,-s);ctx.lineTo(u,-s-3);ctx.moveTo(u,s);ctx.lineTo(u,s+3);ctx.moveTo(-s,u);ctx.lineTo(-s-3,u);ctx.moveTo(s,u);ctx.lineTo(s+3,u)}ctx.stroke();ctx.restore();
+ ctx.save();ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle='rgba(200,215,255,.6)';ctx.fillText('ID 0x'+tr.id,x,y+R*.55);ctx.restore();
+}
+let LPH=0;function upload(x,y,c){const ph=c<.3?1:c<.55?2:c<.8?3:4;if(ph!==LPH){LPH=ph;sfx.phase(ph)}
+ const ga=1-clamp((c-.35)/.25,0,1),Rg=70;
+ if(ga>0){
+  ctx.save();ctx.globalAlpha=ga;ctx.strokeStyle='rgba(235,175,125,.85)';ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(x,y,Rg,0,TAU);ctx.stroke();
+  T0.forEach(d=>{const x1=x+Math.cos(d.a)*(Rg+Rg*.8*d.l),y1=y+Math.sin(d.a)*(Rg+Rg*.8*d.l);ctx.beginPath();ctx.moveTo(x+Math.cos(d.a)*Rg,y+Math.sin(d.a)*Rg);ctx.lineTo(x1,y1);ctx.stroke();d.k.forEach(k=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1+Math.cos(d.a+k)*Rg*.45,y1+Math.sin(d.a+k)*Rg*.45);ctx.stroke()})});
+  const sx=x-150+300*clamp(c/.3,0,1);
+  if(c<.32){ctx.strokeStyle='rgba(120,240,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,y-150);ctx.lineTo(sx,y+150);ctx.stroke();glow(sx,y,90,'120,240,255',.15)}
+  ctx.fillStyle='rgba(120,240,255,.9)';for(let i=0;i<60;i++){const a=i/60*TAU,px=x+Math.cos(a)*Rg;if(px<sx)ctx.fillRect(px-1.5,y+Math.sin(a)*Rg-1.5,3,3)}
+  ctx.restore();
+ }
+ if(c>.3&&c<.6)rate(40,()=>{const a=Math.random()*TAU;spawn({sq:1,x:x+Math.cos(a)*Rg,y:y+Math.sin(a)*Rg,vx:-Math.cos(a)*140,vy:-Math.sin(a)*140,l:.5,c:'120,240,255'})});
+ ctx.save();ctx.font='11px monospace';ctx.fillStyle='rgba(160,215,235,.8)';ctx.textAlign='center';ctx.fillText(c<.3?'LAYER 1 · 結構掃描 STRUCT_SCAN':c<.55?'LAYER 2 · 動態訊號擷取 SIGNAL_CAPTURE':c<.8?'LAYER 3 · 時序壓縮 TEMPORAL_ENCODE':'ID 已指派 · 登入系統',x,y+170);ctx.restore();
+}
+function spawn(p){fx.push(Object.assign({x:0,y:0,vx:0,vy:0,l:1,c:'200,225,255',r:7},p))}
+function updFx(){
+ fx=fx.filter(p=>p.l>0);
+ for(const p of fx){
+  if(p.dl>0){p.dl-=dt;continue}
+  p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.k==='ed'&&!p.bn&&Math.hypot(p.x-p.bc[0],p.y-p.bc[1])<p.bc[2]*1.15){p.vx*=-.6;p.vy*=-.6;p.bn=1;sfx.thud()}
+  if(p.k==='pk'){
+   if(!p.cv&&p.x>=620){p.cv=1;if(I.rej){p.vx*=.1;p.vy*=.1;p.l=Math.min(p.l,.6);sfx.deny()}else p.c='120,240,220'}
+   if(p.x>=636&&!I.rej&&I.bye<0){hf[p.i]=1;I.bp=1;p.l=0;sfx.ping()}else if(p.x>720)p.l=0;
+  }
+  if(p.k==='rp'){if(!p.cv&&p.x<=612){p.cv=1;p.c='255,170,235'}if(p.x<=592){I.ap=1;p.l=0;sfx.ping()}}
+  if(p.sq){ctx.fillStyle=`rgba(${p.c},${clamp(p.l,0,1)*.8})`;ctx.fillRect(p.x,p.y,3,3)}
+  else{glow(p.x,p.y,p.r,p.c,clamp(p.l*2,0,1)*.8);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(p.x-1.7,p.y-1.7,3.4,3.4)}
+ }
+}
+function rate(r,f){acc+=dt*r;while(acc>=1){acc--;f()}}
+
+
+/* ---------- 聲音（Web Audio，全部即時合成） ---------- */
+let AC=null,M=null,amb=null,AMOD=1,APIT=1,AHZ=.4,NZ=0,muted=true,nextBeat=0,lastAU=0,PG=false;
+const PENT=[0,2,4,7,9],G={};
+const HZ={talk:.7,birth:.4,rest:.4,income:.4,work:1,think:.9,emotion:1.6,memory:.6,resist:.8,end:.4,edge:.5};
+const AMB={talk:[72,1600,.9,.02],birth:[110,500,.3,.02],rest:[55,300,.12,0],income:[65,400,.2,.01],work:[82,700,.5,.01],think:[73,1400,1.2,.02],emotion:[49,900,1.8,.05],memory:[98,600,.25,0],resist:[41,350,.1,.04],end:[55,250,.08,.01],edge:[60,800,.4,.03],env:[48,260,.06,.01],inter:[58,500,.18,.01]};
+const gate=(k,ms)=>{const n=performance.now();if(G[k]&&n-G[k]<ms)return false;G[k]=n;return true};
+const pn=(i,oct=0)=>220*Math.pow(2,(PENT[i%5]+12*Math.floor(i/5)+12*oct)/12);
+function audioInit(){
+ if(AC){if(AC.state==='suspended')AC.resume();return}
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ AC=new C();M=AC.createGain();M.gain.value=0;M.connect(AC.destination);
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;
+ const g=AC.createGain();g.gain.value=.5;
+ const o1=AC.createOscillator(),o2=AC.createOscillator(),o2g=AC.createGain();o1.type='sine';o2.type='sawtooth';o2.detune.value=7;o2g.gain.value=.25;
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.2;lg.gain.value=.25;lfo.connect(lg);lg.connect(g.gain);
+ o1.connect(lp);o2.connect(o2g);o2g.connect(lp);lp.connect(g);g.connect(M);
+ const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const ns=AC.createBufferSource();ns.buffer=buf;ns.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2000;const ng=AC.createGain();ng.gain.value=0;ns.connect(bp);bp.connect(ng);ng.connect(M);
+ [o1,o2,lfo,ns].forEach(n=>n.start());amb={o1,o2,lp,lfo,ng};
+}
+function tone(f,d=.15,type='sine',v=.12,when=0,slide=0){
+ if(!AC||muted)return;const t0=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t0+d);
+ g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(M);o.start(t0);o.stop(t0+d+.05);
+}
+function nz(d=.2,v=.1,f=2000){
+ if(!AC||muted)return;const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);
+ const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;const g=AC.createGain();g.gain.value=v;s.connect(bp);bp.connect(g);g.connect(M);s.start();
+}
+const sfx={
+ ui(){tone(520,.06,'square',.03)},
+ tick(){if(gate('tk',70))tone(pn(Math.floor(Math.random()*10),1),.08,'square',.022)},
+ packet(){tone(300,.3,'triangle',.05,0,2.2)},
+ chime(){const f=pn(Math.floor(Math.random()*8),2);tone(f,.9,'sine',.08);tone(f*2.01,.5,'sine',.035)},
+ thud(){if(gate('th',200)){tone(110,.25,'sine',.16,0,.4);nz(.08,.05,400)}},
+ final(){tone(880,1.2,'sine',.1);tone(110,2.5,'sine',.1,0,.3);nz(1,.05,1500)},
+ phase(n){
+  if(n===1)tone(180,1.6,'sawtooth',.03,0,6);
+  if(n===2)[0,1,2,3,4,5].forEach(i=>tone(pn(i%5,1),.12,'square',.03,i*.08));
+  if(n===3)[4,3,2,1,0].forEach(i=>tone(pn(i,1),.2,'triangle',.05,(4-i)*.1,.6));
+  if(n===4)[0,2,4,7].forEach(i=>tone(pn(i,1),1.6,'sine',.06));
+ },
+ glitch(){nz(.5,.1,3000);tone(1500,.3,'square',.03,0,.2)},
+ send(){tone(330,.3,'triangle',.07,0,1.8)},
+ ping(){if(gate('pg',90)){const f=pn(7,1);tone(f,.4,'sine',.08);tone(f*1.06,.4,'sine',.05,.03)}},
+ deny(){if(gate('dn',250)){tone(160,.3,'sawtooth',.06,0,.6);nz(.1,.04,500)}},
+ breed(){for(let i=0;i<14;i++)tone(pn(i%10,1),.5,'sine',.035,i*.3);[0,2,4,7].forEach(n=>tone(pn(n,0),2,'sine',.05,2.5))},
+ born(){[0,2,4,7,9].forEach((n,i)=>tone(pn(n,2),1.6,'sine',.06,i*.1))},
+ bye(){tone(pn(7,1),2,'sine',.1,0,.35);tone(pn(4,1),2.4,'sine',.07,.2,.35)},
+ chirp(s){if(!gate('ch'+s,38))return;const f=s?pn(Math.floor(Math.random()*10),1.5):pn(Math.floor(Math.random()*10),2.2);tone(f,.035,Math.random()<.3?'sawtooth':'square',.02)},
+ rx(s){if(!gate('rx'+s,60))return;const f=(s?pn(Math.floor(Math.random()*10),2.2):pn(Math.floor(Math.random()*10),1.5))*1.06;tone(f,.03,'triangle',.014)},
+ sync(s){tone(s?900:1400,.12,'square',.03,0,2.5)},
+ eot(){tone(1800,.04,'square',.03);tone(1200,.04,'square',.03,.06);tone(700,.06,'square',.03,.12)},
+ hand(){[0,1,2].forEach(i=>tone(700+i*500,.06,'square',.03,i*.09));[0,1,2].forEach(i=>tone(1000+i*400,.06,'square',.03,.45+i*.09))}
+};
+function audioUpdate(){
+ if(!AC||!amb)return;const now=AC.currentTime;
+ if(now-lastAU>.1){lastAU=now;
+  const a=AMB[tab==='state'?st:tab==='inter'&&imode==='talk'?'talk':tab]||AMB.rest;
+  M.gain.setTargetAtTime(muted?0:.35*AMOD,now,.3);
+  amb.o1.frequency.setTargetAtTime(a[0]*APIT,now,.4);amb.o2.frequency.setTargetAtTime(a[0]*1.5*APIT,now,.4);
+  amb.lp.frequency.setTargetAtTime(a[1],now,.4);amb.lfo.frequency.setTargetAtTime(a[2],now,.4);amb.ng.gain.setTargetAtTime(a[3]+NZ,now,.2);
+ }
+ if(!muted&&now>=nextBeat&&AHZ>.02){nextBeat=now+1/AHZ;tone(40+(AMB[tab==='state'?st:tab==='inter'&&imode==='talk'?'talk':tab]||AMB.rest)[0]*.3,.18,'sine',.16*AMOD,0,.5)}
+}
+
+/* ---------- 狀態 ---------- */
+const TALKCAP='規則 4、5：兩個意識體不能融合，也不能直接讀取彼此的記憶，只能把內在經驗壓縮成資料封包，由軸突末端接上對方的樹突棘（突觸之間可以接觸），在接點交換後由對方自行解碼。流程是握手（SYN／ACK）、輪流傳輸、結束符；解碼後的內容會與原意略有偏差，這就是誤讀。聲音是高頻的數碼跳動。';
+let imode='talk';
+const STS=[
+['birth','誕生（上傳）','地球環境惡化，人類以意識移植技術延續：肉身被掃描、訊號被擷取、時序被壓縮，轉錄成資料後才在系統中成形。規則 6：這是一次不可逆的上傳。'],
+['rest','棲息','規則 3、4：待在自己那份相同大小的土地上，低頻脈動。個體差異只在皺褶與分支（可調存在年齡）。'],
+['think','思考','內部運算：冷白訊號在樹突與核心之間高速往返。'],
+['emotion','情緒激動','暗紅自核心漫延，膜張力上升，皺褶被撐平。'],
+['memory','回憶','規則 5：記憶只存在於自身。金色亮點在膜內閃動，是被重新喚起的訊號，無法被他人讀取。'],
+['resist','抗拒修改','規則 3：外力改寫時，膜瞬間收緊變厚，把紅色的改寫訊號彈開。'],
+['end','選擇終結','規則 6：由自己決定時機。樹突末梢先退縮、突觸熄滅，核心最後一次脈動後消散。'],
+['edge','碰撞邊界','規則 7：靠近系統邊界時，膜面出現雜訊並被推回，無法離開。']];
+function sceneState(){if(st==='talk'){sceneTalk();return}
+ let x=480,y=300,R=95,o={},cyc=(t%9)/9;
+ const inP=(c,r)=>rate(r,()=>{const d=T0[Math.floor(Math.random()*8)],Rt=R*(.95+.85*d.l);sfx.tick();spawn({x:x+Math.cos(d.a)*Rt,y:y+Math.sin(d.a)*Rt,vx:-Math.cos(d.a)*90,vy:-Math.sin(d.a)*90,l:(Rt-R*.1)/90,c})});
+ if(st==='birth'){o={age:0,g:clamp((cyc-.7)*3.3,0,1),hz:.3+cyc*.2,al:clamp((cyc-.55)/.2,0,1)};R*=lerp(.45,1,clamp((cyc-.55)*2.2,0,1));upload(x,y,cyc)}
+ else if(st==='income'){inP('150,190,255',1.1)}
+ else if(st==='work'){x=330;o={hz:1,ten:.5,skip:a=>Math.cos(a)>.88};const x0=x+R,x1=x0+330;ln(x0,y,x1,y,2.4,0);
+  for(let i=0;i<5;i++){ctx.strokeStyle='rgba(70,82,185,.85)';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0+30+i*58,y);ctx.lineTo(x0+66+i*58,y);ctx.stroke()}
+  ctx.fillStyle='rgba(130,155,245,.6)';ctx.strokeStyle='#bdd0ff';ctx.beginPath();ctx.arc(x1+6,y,7,0,TAU);ctx.fill();ctx.stroke();
+  ctx.save();ctx.font='9px monospace';ctx.fillStyle='rgba(215,225,255,.85)';for(let i=0;i<5;i++)ctx.fillText(((Math.floor(t*3)+i*5)%16).toString(2).padStart(4,'0'),x0+37+i*58,y+3);ctx.restore();rate(1.3,()=>{sfx.packet();spawn({x:x0,y,vx:150,l:2.2,c:'255,210,100',r:9})})}
+ else if(st==='think'){o={hz:.9,ten:.5,cold:1};inP('230,240,255',6)}
+ else if(st==='emotion'){o={emo:.9,ten:.9,hz:1.6}}
+ else if(st==='memory'){o={hz:.6};rate(1.4,()=>sfx.chime());rate(9,()=>{const a=Math.random()*TAU,r=Math.sqrt(Math.random())*R*.72;spawn({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,l:.55,c:'255,200,80',r:9})})}
+ else if(st==='resist'){R*=.88;o={ten:1,emo:.3,hz:.8};ctx.strokeStyle='rgba(235,240,255,.75)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,R*1.1,0,TAU);ctx.stroke();
+  rate(1.4,()=>{const a=Math.random()*TAU;spawn({k:'ed',x:x+Math.cos(a)*250,y:y+Math.sin(a)*250,vx:-Math.cos(a)*170,vy:-Math.sin(a)*170,l:2.2,c:'220,50,70',r:9,bc:[x,y,R]})})}
+ else if(st==='end'){const al=cyc<.75?1:1-(cyc-.75)/.25;AMOD=al;APIT=1-cyc*.45;AHZ=lerp(.4,.05,cyc);o={g:1-clamp(cyc*1.7,0,1),dark:clamp(cyc*2.5,0,1),hz:lerp(.4,.05,cyc),al,ten:.2};
+  if(cyc>.75)rate(40,()=>{const a=Math.random()*TAU;spawn({sq:1,x:x+Math.cos(a)*R,y:y+Math.sin(a)*R,vx:Math.cos(a)*40,vy:Math.sin(a)*40,l:1.2,c:'160,180,255'})});
+  if(cyc>.8&&cyc<.82&&gate('fin',2000))sfx.final();if(cyc>.8&&cyc<.9)glow(x,y,70,'255,255,255',.7*Math.sin((cyc-.8)/.1*Math.PI))}
+ else if(st==='edge'){const wx=800,s=Math.sin(t*.7);x=lerp(520,700,.5+.5*s);R=80;const it=clamp((x+R-740)/60,0,1);o={emo:it*.5,ten:.3+it*.3};NZ=it*.12;
+  ctx.save();ctx.shadowBlur=20;ctx.shadowColor='#a0b8ff';ctx.strokeStyle=`rgba(190,210,255,${.35+it*.6})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(wx,30);ctx.lineTo(wx,570);ctx.stroke();ctx.restore();
+  for(let i=0;i<it*14;i++){ctx.fillStyle=`rgba(190,210,255,${Math.random()*.4*it})`;ctx.fillRect(wx-60+Math.random()*60,40+Math.random()*520,10+Math.random()*50,1.5)}
+  ctx.fillStyle='rgba(160,175,220,.6)';ctx.font='12px sans-serif';ctx.fillText('系統邊界',wx+10,50)}
+ drawEnt(x,y,R,T0,o);
+}
+
+/* ---------- 交流 ---------- */
+let tk=[],dec=[],tkAcc=0,lastTurn=-1,lastHs=-1,lastTT=-9,rxF=[0,0],decT=0;
+const TURNS=[[1.2,2.4,0],[4.0,2.0,1],[6.4,1.4,0],[8.2,1.6,1]],TX=[474,486],CHY=[270,330],TCH='01'+'0123456789ABCDEF';
+function sceneTalk(){
+ if(t-lastTT>.3){tk=[];dec=[];lastTurn=-1;lastHs=-1}lastTT=t;
+ const cyc=t%10,cy=Math.floor(t/10),A={x:230,y:300,R:75},B={x:730,y:300,R:75},hs=cyc<1.1;
+ let sp=-1,ti=-1;TURNS.forEach((u,i)=>{if(cyc>=u[0]&&cyc<u[0]+u[1]){sp=u[2];ti=i}});if(I.rej&&sp===1){sp=-1;ti=-1}
+ if(hs&&lastHs!==cy){lastHs=cy;sfx.hand()}
+ if(ti!==lastTurn){if(ti>=0)sfx.sync(sp);else if(lastTurn>=0){sfx.eot();sfx.deny()}lastTurn=ti}
+ const spk=hs?(cyc<.6?0:1):sp;
+ drawEnt(A.x,A.y,A.R,TA,{age:.5,hz:spk===0?1.5:.5,ten:spk===0?.5:.28,cold:spk===1?1:0,skip:a=>Math.cos(a)>.88,ph:0});
+ drawEnt(B.x,B.y,B.R,TB,{age:.5,hz:spk===1?1.5:.45,ten:spk===1?.5:.28,cold:spk===0?1:0,skip:a=>Math.cos(a)<-.88,ph:2});
+ const ex=Math.sqrt(A.R*A.R-900),xa=A.x+ex,xb=B.x-ex;
+ ctx.save();ctx.strokeStyle='rgba(200,215,255,.3)';ctx.lineWidth=1;ctx.setLineDash([3,4]);for(const yy of CHY){ctx.beginPath();ctx.arc(480,yy,16,0,TAU);ctx.stroke()}ctx.restore();
+ ctx.save();ctx.textAlign='center';ctx.font='11px sans-serif';ctx.fillStyle='rgba(160,175,220,.7)';ctx.fillText('突觸接點：末端相接、交換訊號',480,226);ctx.restore();
+ for(let c=0;c<2;c++){
+  const y=CHY[c],ax=c===0?[xa,TX[0]]:[xb,TX[1]],dn=c===0?[TX[1],xb]:[TX[0],xa],dir=Math.sign(ax[1]-ax[0]);
+  ln(ax[0],y,ax[1],y,2.4,0);ln(dn[0],y,dn[1],y,1.5,0);
+  ctx.save();ctx.lineCap='round';ctx.lineWidth=8;ctx.strokeStyle='rgba(70,82,185,.8)';
+  for(let i=0;i<2;i++){const u0=ax[0]+dir*(22+i*58),u1=u0+dir*44;ctx.beginPath();ctx.moveTo(u0,y);ctx.lineTo(u1,y);ctx.stroke()}
+  ctx.restore();
+  const bx=ax[1],rx=dn[0];
+  ctx.fillStyle='rgba(130,155,245,.55)';ctx.strokeStyle='#bdd0ff';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(bx,y,6.5,0,TAU);ctx.fill();ctx.stroke();
+  for(let k=0;k<4;k++){ctx.fillStyle='rgba(255,215,120,.85)';ctx.beginPath();ctx.arc(bx+Math.sin(t*2+k*1.7+c)*2,y+Math.cos(t*1.7+k*2.3)*2,1.1,0,TAU);ctx.fill()}
+  rxF[c]*=Math.pow(.04,dt);
+  ctx.fillStyle=`rgba(${150+rxF[c]*100|0},${230-rxF[c]*20|0},${240-rxF[c]*140|0},.9)`;ctx.beginPath();ctx.arc(rx,y,4.2+rxF[c]*1.5,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(rx,y,6.5,c===0?Math.PI*.62:-Math.PI*.38,c===0?Math.PI*1.38:Math.PI*.38);ctx.stroke();
+  if(rxF[c]>.1)glow(rx,y,16,'255,220,130',rxF[c]*.7);
+ }
+ tkAcc+=dt*(spk>=0?(hs?7:14+6*Math.sin(t*9)):0);
+ while(tkAcc>=1){tkAcc--;const c=spk;tk.push({c,x:c===0?xa:xb,dir:c===0?1:-1,xe:c===0?xb-4:xa+4,ch:TCH[Math.floor(Math.random()*TCH.length)]});sfx.chirp(c)}
+ ctx.save();ctx.font='11px monospace';ctx.textAlign='center';
+ tk=tk.filter(p=>{p.x+=p.dir*320*dt;const done=p.dir>0?p.x>=p.xe:p.x<=p.xe;
+  if(!p.hit&&(p.dir>0?p.x>=480:p.x<=480)){p.hit=1;rxF[p.c]=1;sfx.rx(p.c)}if(done){if(t-decT>.16){decT=t;dec.push({c:p.c,l:1,txt:'0x'+((Math.random()*65535)|0).toString(16).toUpperCase().padStart(4,'0')})}return false}
+  const mid=p.dir>0?p.x>480:p.x<480,col=mid?'120,240,220':'255,210,100',y=CHY[p.c];
+  glow(p.x,y,7,col,.5);ctx.fillStyle=`rgba(${col},.95)`;ctx.fillText(p.ch,p.x,y+3.5);return true});
+ ctx.restore();
+ dec=dec.filter(d=>d.l>0);
+ ctx.save();ctx.font='11px monospace';ctx.textAlign='center';
+ for(const d of dec){d.l-=dt*.9;const x=d.c===0?B.x:A.x,y=160-(1-d.l)*20;ctx.fillStyle=`rgba(120,240,220,${clamp(d.l,0,1)*.8})`;ctx.fillText('decode → '+d.txt,x,y)}
+ ctx.restore();
+ ctx.save();ctx.textAlign='center';ctx.font='12px monospace';
+ if(spk>=0){const sx=spk===0?A.x:B.x,rx2=spk===0?B.x:A.x;ctx.fillStyle='rgba(255,215,120,.9)';ctx.fillText(hs?(spk===0?'SYN →':'← ACK'):'輸出 SEND(msg)',sx,A.y-A.R-24);
+  if(!hs){ctx.fillStyle='rgba(120,240,220,.85)';ctx.fillText('解碼 decode(msg′)',rx2,A.y-A.R-24)}}
+ else{ctx.fillStyle=`rgba(230,100,120,${.5+.4*Math.sin(t*6)})`;ctx.fillText('READ_MEM(對方記憶) → DENIED',480,410)}
+ ctx.font='11px sans-serif';ctx.fillStyle='rgba(160,175,220,.6)';ctx.fillText('兩個意識體的膜永不融合；突觸末端可以相接，訊息在接點交換後於接收方被重新詮釋（青色）',480,560);
+ ctx.restore();
+}
+
+/* ---------- 環境 ---------- */
+const COLS=9,ROWS=5,CW=100,CH=100,OX=(W-COLS*CW)/2,OY=(H-ROWS*CH)/2;
+let glitch=-1,mc=[-1,-1],lastCell='';
+function sceneEnv(){
+ const br=.85+.15*Math.sin(t*.3);
+ if(glitch<0&&Math.random()<dt/25)glitch=0;if(glitch>=0){glitch+=dt;if(glitch>1.4)glitch=-1}if(glitch>=0&&!PG)sfx.glitch();PG=glitch>=0;
+ const gy=glitch>=0?glitch/1.4*H:-999;
+ for(let j=-2;j<ROWS+2;j++)for(let i=-2;i<COLS+2;i++){
+  const ins=i>=0&&i<COLS&&j>=0&&j<ROWS,x=OX+i*CW+CW/2,y=OY+j*CH+CH/2;
+  const d=Math.max(-i,i-COLS+1,-j,j-ROWS+1,0),a=(ins?1:d===1?.14:.05)*br,gl=Math.abs(gy-y)<50&&Math.random()<.5;
+  ctx.strokeStyle=`rgba(120,140,230,${a*.28})`;ctx.lineWidth=1;ctx.strokeRect(x-CW/2+6,y-CH/2+6,CW-12,CH-12);if(ins){ctx.save();ctx.font='9px monospace';ctx.fillStyle=`rgba(160,185,255,${.35*br})`;ctx.fillText('['+('0'+i).slice(-2)+':'+('0'+j).slice(-2)+']',x-CW/2+11,y-CH/2+19);ctx.restore()}
+  drawEnt(x,y,15,T0,{mini:1,al:a*(gl?.15:1),hz:.4,ph:i*.7+j*1.3});
+ }
+ const hi=Math.floor((mc[0]-OX)/CW),hj=Math.floor((mc[1]-OY)/CH);
+ if(hi>=0&&hi<COLS&&hj>=0&&hj<ROWS){const x=OX+hi*CW+CW/2,y=OY+hj*CH+CH/2;ctx.fillStyle='rgba(160,184,255,.07)';ctx.fillRect(x-CW/2+6,y-CH/2+6,CW-12,CH-12);drawEnt(x,y,26,T0,{age:.6,g:.6});
+  const k=hi+','+hj;if(k!==lastCell){lastCell=k;sfx.tick();setCap('第 '+(hj+1)+' 列第 '+(hi+1)+' 格','規則：每人分得相同的土地面積與房屋，人口密度均勻。這一格與其他每一格完全一樣大。')}}
+ else if(lastCell){lastCell='';envCap()}
+ ctx.save();ctx.shadowBlur=18;ctx.shadowColor='#a0b8ff';ctx.strokeStyle=`rgba(190,210,255,${.45+.2*Math.sin(t*.5)})`;ctx.lineWidth=2;ctx.strokeRect(OX-8,OY-8,COLS*CW+16,ROWS*CH+16);ctx.restore();
+ ctx.save();ctx.fillStyle='rgba(160,175,220,.6)';ctx.font='12px monospace';ctx.fillText('FIREWALL // 系統邊界',OX-8,OY-16);ctx.font='10px monospace';ctx.fillStyle='rgba(160,185,255,.25)';for(let k=0;k<40;k++){const yy=OY-8+((k*53+t*20)%(ROWS*CH+16));ctx.fillText(HEX[(k*5+Math.floor(t*3))%16],OX-22,yy);ctx.fillText(HEX[(k*3+Math.floor(t*2))%16],OX+COLS*CW+16,yy)}ctx.restore();
+ if(glitch>=0){ctx.fillStyle='rgba(160,190,255,.1)';ctx.fillRect(0,gy-20,W,40);for(let i=0;i<8;i++){ctx.fillStyle='rgba(190,210,255,.25)';ctx.fillRect(Math.random()*W,gy-20+Math.random()*40,40+Math.random()*120,1.5)}}
+}
+const envCap=()=>setCap('均質晶格與邊界','每格大小相同，環境不會因人類活動而改變，只有極緩慢的呼吸起伏。邊界之外是同一格紋的無限重複、逐漸模糊。滑過任一格看看；系統偶爾會閃過一次重整雜訊（系統外 AI 與機器人在維護）。');
+
+/* ---------- 互動 ---------- */
+const IA={x:230,y:300,R:70},IB={x:730,y:300,R:70},hf=[0,0,0,0,0];let I;
+function resetI(){I={e:0,eT:0,rel:1,rej:false,pend:false,hold:0,breed:-1,child:false,bye:-1,bp:0};fx=[]}
+const HY=i=>300+(i-(I.rel-1)/2)*22;
+function sceneInter(){
+ I.e=lerp(I.e,I.eT,1-Math.pow(.02,dt));
+ if(I.pend&&I.e>.97){I.pend=false;I.hold=4;I.reply=1.3;sfx.packet();for(let i=0;i<I.rel;i++)for(let k=0;k<6;k++)spawn({k:'pk',i,x:600,y:HY(i),vx:70+Math.random()*40,vy:(Math.random()-.5)*8,l:2,dl:Math.random()*.4,c:'255,210,100',r:7});
+  if(!I.rej&&I.bye<0)I.rel=Math.min(5,I.rel+1);updCap()}
+ if(I.reply>0){I.reply-=dt;if(I.reply<=0&&!I.rej&&I.bye<0){sfx.send();for(let i=0;i<I.rel;i++)for(let k=0;k<5;k++)spawn({k:'rp',i,x:640,y:HY(i),vx:-(70+Math.random()*40),vy:(Math.random()-.5)*8,l:3,dl:Math.random()*.4,c:'120,240,220',r:7})}}
+ if(I.hold>0){I.hold-=dt;if(I.hold<=0&&I.breed<0)I.eT=0}
+ const tip=lerp(IA.x+IA.R+10,584,I.e);
+ if(I.breed>=0){I.breed+=dt;const b=I.breed,cx=622,cy=300;
+  if(b<2.5&&I.e>.9){rate(14,()=>{spawn({x:tip+16,y:cy+(Math.random()-.5)*10,vx:(cx-tip-16)/.9,vy:0,l:.9,c:'255,210,100',r:6});if(I.bye<0)spawn({x:640,y:cy+(Math.random()-.5)*10,vx:(cx-640)/.9,vy:0,l:.9,c:'120,240,220',r:6})})}
+  if(b>=2.5&&b<4){const r=14*clamp((b-2.5)/1.5,0,1);glow(cx,cy,r*3,'230,235,255',.9);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.stroke()}
+  if(b>=4&&b<6.5){I.eT=0;const u=(b-4)/2.5,s=u*u*(3-2*u);glow(lerp(cx,480,s),300,48,'230,235,255',.6);drawEnt(lerp(cx,480,s),300,lerp(14,30,s),TC,{age:0,g:.0,hz:.7})}
+  if(b>=6.5){I.breed=-1;I.child=true;I.eT=0;sfx.born();updCap()}}
+ if(I.bye>=0&&I.bye<4){I.bye+=dt;rate(30,()=>{const a=Math.random()*TAU;spawn({sq:1,x:IB.x+Math.cos(a)*IB.R,y:IB.y+Math.sin(a)*IB.R,vx:Math.cos(a)*35,vy:Math.sin(a)*35,l:1.4,c:'120,230,220'})});if(I.bye>=4)updCap()}
+ const bal=I.bye<0?1:Math.max(0,1-I.bye/4);
+ drawEnt(IA.x,IA.y,IA.R,TA,{hz:.5,age:.5,skip:a=>Math.cos(a)>.88});
+ if(bal>0)drawEnt(IB.x,IB.y,IB.R,TB,{hz:.45,age:.5,ph:2,al:bal,skip:a=>Math.cos(a)<-.88});
+ if(I.child||I.breed>=6.5){drawEnt(480,300,30,TC,{age:0,g:.0,hz:.7,ph:4});ctx.fillStyle='rgba(200,210,240,.7)';ctx.font='12px sans-serif';ctx.fillText('新意識體',452,350)}
+ ln(IA.x+IA.R,300,tip,300,2.4,0);
+ I.ap=(I.ap||0)*Math.pow(.15,dt);if(I.ap>.05)glow(IA.x,IA.y,60,'255,170,235',I.ap*.5);I.bp*=Math.pow(.15,dt);if(I.bp>.05)glow(IB.x,IB.y,60,'120,240,220',I.bp*.5);
+ for(let i=0;i<I.rel;i++){
+  const y=HY(i),bx=tip+16,gone=I.bye>=4,dead=I.rej;
+  ctx.strokeStyle='rgba(170,195,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(tip,300);ctx.lineTo(bx,y);ctx.stroke();
+  const r=6.5;ctx.fillStyle=gone||dead?'rgba(60,65,100,.4)':'rgba(130,155,245,.55)';ctx.strokeStyle=gone||dead?'rgba(120,125,160,.7)':'#bdd0ff';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(bx,y,r,0,TAU);ctx.fill();ctx.stroke();
+  if(!gone&&!dead)for(let k=0;k<4;k++){ctx.fillStyle='rgba(255,215,120,.85)';ctx.beginPath();ctx.arc(bx+Math.sin(t*2+k*1.7+i)*2,y+Math.cos(t*1.7+k*2.3)*2,1.1,0,TAU);ctx.fill()}
+  if(bal>.05){ctx.save();ctx.globalAlpha=bal;const hx=640,dy=y-IB.y,ex=IB.x-Math.sqrt(IB.R*IB.R-dy*dy);ctx.strokeStyle='rgba(130,210,225,.75)';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(hx+4,y);ctx.lineTo(ex,y);ctx.stroke();
+   hf[i]*=Math.pow(.04,dt);ctx.fillStyle=I.rej?'rgba(90,110,130,.8)':`rgba(${150+hf[i]*100|0},${230-hf[i]*20|0},${240-hf[i]*140|0},.9)`;ctx.beginPath();ctx.arc(hx,y,4.2+hf[i]*1.5,0,TAU);ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(hx,y,6.5,Math.PI*.62,Math.PI*1.38);ctx.stroke();if(hf[i]>.1)glow(hx,y,16,'255,220,130',hf[i]*.7);ctx.restore()}
+ }
+ ctx.save();ctx.globalAlpha=.15+.85*I.e;ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(200,215,255,.35)';ctx.beginPath();ctx.moveTo(612,230);ctx.lineTo(612,370);ctx.moveTo(632,230);ctx.lineTo(632,370);ctx.stroke();ctx.restore();ctx.setLineDash([]);
+ ctx.save();ctx.textAlign='center';ctx.fillStyle='rgba(160,175,220,.7)';ctx.font='12px sans-serif';ctx.fillText('突觸間隙：永不融合',622,215);ctx.font='11px monospace';ctx.fillStyle='rgba(190,205,255,.65)';ctx.fillText('READ_MEM(B) → DENIED',622,392);ctx.fillText('SEND(msg) → decode(msg′)',622,408);ctx.restore();
+ if(I.rej){ctx.fillStyle='rgba(230,90,110,.9)';ctx.font='20px sans-serif';ctx.fillText('✕',614,308);ctx.font='11px monospace';ctx.fillText('ACCESS DENIED',560,335)}
+}
+function updCap(){if(imode==='talk'){setCap('互動：交流',TALKCAP+(I.rej?'　對方：抗拒中，不回應。':''));return}const m=[`關係強度：${I.rel} 條突觸`];if(I.rej)m.push('對方正在抗拒：突觸關閉，訊息被擋在間隙外');if(I.child)m.push('新核心已從間隙中孕育，成為新意識體');if(I.bye>=4)m.push('對方已選擇終結：你的突觸空著，無法讀取任何殘留記憶');
+ setCap('互動：表達與接收','按「表達」：A 先說（金色），訊息跨越間隙後在 B 被重新詮釋（青色）；B 再回應（青色），回到 A 時同樣被重新詮釋（粉紫色）。膜永不融合，記憶不可直讀。　'+m.join('；'))}
+
+/* ---------- 展演：成群、滑鼠互動、規則即時展示、生命時間軸 ---------- */
+AMB.zoo=[58,700,.3,.02];
+const ZH=[[130,130],[360,105],[590,135],[820,120],[190,340],[430,320],[690,335],[870,345]];
+const ZA0=[6,22,38,50,64,15,30,78];
+const ZR={1:['規則 1','每個意識都有專屬 ID'],2:['規則 2','沒有性別，繁衍時雙方訊號匯合'],3:['規則 3','不可被強制修改'],4:['規則 4','不可融合，必須保持獨立'],5:['規則 5','可以溝通，但不能直接讀取記憶'],6:['規則 6','壽命最長 100 年，可自選終結'],7:['規則 7','不能離開系統']};
+let Z=[],zT=0,zS=1,zdrag=null,zsel=-1,zpop=[],zrule=new Set(),zlink=null,zk=0,zpk=[],zmx=[-1,-1],zcool=1,zEdge=0,z0=0;
+const zhue=e=>parseInt(e.tr.id,16)%360;
+function zNew(i,age){const tr=mk(Math.floor(Math.random()*1e6));return{i,tr,x:ZH[i][0],y:ZH[i][1],R:34,born:zT-age,end:Math.min(100,Math.max(age+12,70+Math.random()*30)),dead:-1,fl:0,note:0,ph:Math.random()*6,hz:.35+Math.random()*.3,hov:false}}
+function zReset(){zT=0;Z=ZH.map((h,i)=>zNew(i,ZA0[i]));zpop=[];zpk=[];zlink=null;zrule=new Set();zdrag=null;zsel=-1;zcool=1;z0=t;zCap()}
+function zCap(){const chips=[1,2,3,4,5,6,7].map(n=>{const on=zrule.has(n);return`<span style="display:inline-block;margin:.15rem .4rem .15rem 0;padding:.1rem .5rem;border:1px solid ${on?'#f0c060':'#2a2870'};color:${on?'#f0c060':'#8a87a0'}">${ZR[n][1]}</span>`}).join('');
+ setCap('展演：成群生活','游標靠近，牠會伸出突觸探索；快速逼近牠會收縮；點擊牠、把牠拖向同伴、拖出邊界，或點擊兩者之間的突觸接點，都會即時顯示被觸碰的規則（亮起代表已觸發）。<div style="margin-top:.5rem">'+chips+'</div>')}
+function zRuleFire(n,x,y){if(!zrule.has(n)){zrule.add(n);zCap()}
+ if(!gate('zr'+n,1500))return;zpop.push({n,x:clamp(x,150,W-150),y:clamp(y,50,430),l:2.8});
+ if(n===3||n===5||n===7)sfx.deny();if(n===4||n===7)sfx.thud()}
+function zAt(mx,my){let b=null,bd=1e9;for(const e of Z){if(e.dead>=0)continue;const d=Math.hypot(mx-e.x,my-e.y);if(d<e.R*1.15&&d<bd){bd=d;b=e}}return b}
+function zLinkGeo(){if(!zlink)return null;const{a,b}=zlink,ang=Math.atan2(b.y-a.y,b.x-a.x),ca=Math.cos(ang),sa=Math.sin(ang);
+ const pa=[a.x+ca*a.R*1.08,a.y+sa*a.R*1.08],pb=[b.x-ca*b.R*1.08,b.y-sa*b.R*1.08];return{pa,pb,mid:[(pa[0]+pb[0])/2,(pa[1]+pb[1])/2]}}
+function sceneZoo(){
+ zT+=dt*zS;const mx=mc[0],my=mc[1],has=mx>=0;
+ const sp=has&&zmx[0]>=0?Math.hypot(mx-zmx[0],my-zmx[1])/Math.max(dt,.001):0;zmx=[mx,my];
+ zEdge*=Math.pow(.2,dt);
+ ctx.save();ctx.setLineDash([6,8]);ctx.strokeStyle=`rgba(${160+zEdge*90|0},${184-zEdge*100|0},255,${.16+.6*zEdge})`;ctx.lineWidth=1+zEdge*2;ctx.strokeRect(14,14,W-28,462);ctx.restore();
+ ctx.fillStyle='rgba(160,184,255,.4)';ctx.font='10px monospace';ctx.fillText('FIREWALL // 系統邊界',24,30);
+ // 規則 4/7：拖曳
+ if(zdrag){const e=zdrag.e;let tx=mx+zdrag.ox,ty=my+zdrag.oy;const x0=14+e.R,x1=W-14-e.R,y0=14+e.R,y1=476-e.R;
+  if(tx<x0||tx>x1||ty<y0||ty>y1){zEdge=1;zRuleFire(7,e.x,e.y-e.R-30);tx=clamp(tx,x0,x1);ty=clamp(ty,y0,y1)}
+  for(const o of Z){if(o===e||o.dead>=0)continue;const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy)||1,mn=e.R+o.R+10;
+   if(d<mn){tx=o.x+dx/d*mn;ty=o.y+dy/d*mn;e.fl=Math.max(e.fl,.8);o.fl=Math.max(o.fl,.8);zRuleFire(4,(e.x+o.x)/2,(e.y+o.y)/2-48)}}
+  e.x=lerp(e.x,tx,1-Math.pow(.001,dt));e.y=lerp(e.y,ty,1-Math.pow(.001,dt))}
+ for(let i=0;i<Z.length;i++){const e=Z[i];
+  const age=zT-e.born;
+  if(e.dead<0&&age>=e.end){e.dead=0;sfx.bye();zRuleFire(6,e.x,e.y-e.R-30)}
+  if(e.dead>=0){e.dead+=dt;if(e.dead<2.5&&Math.random()<dt*50){const a=Math.random()*TAU;spawn({sq:1,x:e.x+Math.cos(a)*e.R,y:e.y+Math.sin(a)*e.R,vx:Math.cos(a)*35,vy:Math.sin(a)*35,l:1.4,c:'120,230,220'})}
+   if(e.dead>=4){const n=zNew(i,0);Z[i]=n;zrule.add(1);zRuleFire(2,n.x,n.y-50);sfx.born();for(let k=0;k<14;k++){const a=Math.random()*TAU;spawn({x:n.x,y:n.y,vx:Math.cos(a)*40,vy:Math.sin(a)*40,l:1,c:'230,235,255',r:6})}}
+   continue}
+  let tx=ZH[i][0]+Math.sin(t*.3+e.ph)*14,ty=ZH[i][1]+Math.cos(t*.27+e.ph)*10;
+  const dm=has?Math.hypot(mx-e.x,my-e.y):1e9,near=!zdrag&&dm<e.R*2.1;
+  const was=e.note;e.note=lerp(e.note,near?1:0,1-Math.pow(.01,dt));
+  if(was<.5&&e.note>=.5){sfx.ping&&gate('zp',300)&&sfx.ping();if(!zrule.has(1)){zrule.add(1);zCap()}}
+  e.hov=e.note>.5;
+  if(near&&sp>900&&e.fl<.5){e.fl=1;sfx.thud()}
+  if(e.note>.2){tx+=clamp((mx-e.x)*.1,-12,12);ty+=clamp((my-e.y)*.1,-12,12)}
+  if(e.fl>.3&&has){const d=Math.hypot(e.x-mx,e.y-my)||1;tx+=(e.x-mx)/d*12*e.fl;ty+=(e.y-my)/d*12*e.fl}
+  e.fl*=Math.pow(.35,dt);
+  if(!(zdrag&&zdrag.e===e)){e.x=lerp(e.x,tx,1-Math.pow(.05,dt));e.y=lerp(e.y,ty,1-Math.pow(.05,dt))}
+ }
+ // 同伴交流排程
+ zcool-=dt;
+ if(!zlink&&zcool<=0){const al=Z.filter(e=>e.dead<0&&!(zdrag&&zdrag.e===e));if(al.length>1){const a=al[Math.floor(Math.random()*al.length)];let b=null,bd=1e9;al.forEach(o=>{if(o===a)return;const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<bd){bd=d;b=o}});if(b&&bd<400){zlink={a,b,t:0,dur:7};zk=0;zpk=[]}}zcool=1}
+ if(zlink){zlink.t+=dt;const{a,b}=zlink;if(a.dead>=0||b.dead>=0||zlink.t>zlink.dur||(zdrag&&(zdrag.e===a||zdrag.e===b))){zlink=null;zcool=2+Math.random()*2}}
+ // 畫個體
+ for(const e of Z){if(e.dead>=4)continue;
+  const age=zT-e.born,inL=!!zlink&&(zlink.a===e||zlink.b===e),dd=e.dead>=0?clamp(e.dead/2.5,0,1):0,gr=clamp(age/10,.25,1)*(1+.4*e.note+(inL?.25:0)),rs=(.55+.45*clamp(age/12,0,1))*(1-.15*e.fl)*(1-.4*dd);
+  drawEnt(e.x,e.y,e.R*rs,e.tr,{age:clamp(age/100,0,1),g:gr,hz:e.hz+(inL?.3:0)+e.note*.5+e.fl,ph:e.ph,emo:.04+.7*e.fl,lit:e.note>.5||inL,cold:e.note*.6+(inL?.5:0),al:1-dd});
+  if(zsel===e.i&&e.dead<0){ctx.strokeStyle='rgba(240,192,96,.5)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(e.x,e.y,e.R*1.3,0,TAU);ctx.stroke();ctx.setLineDash([])}
+  if(e.hov&&e.dead<0){ctx.save();ctx.textAlign='center';ctx.font='11px monospace';ctx.fillStyle='rgba(200,215,255,.9)';ctx.fillText(`ID ${e.tr.id} · 第 ${age|0} 年 · ${inL?'交流中':'棲息'}`,e.x,e.y-e.R*1.45);ctx.restore()}
+ }
+ // 交流
+ const geo=zLinkGeo();
+ if(geo){const u=zlink.t,{pa,pb,mid}=geo,ext=clamp(u/.9,0,1),m1=[lerp(pa[0],mid[0],ext),lerp(pa[1],mid[1],ext)],m2=[lerp(pb[0],mid[0],ext),lerp(pb[1],mid[1],ext)];
+  ln(pa[0],pa[1],m1[0],m1[1],2.4,0);ln(pb[0],pb[1],m2[0],m2[1],2.4,0);
+  ctx.fillStyle='rgba(130,155,245,.6)';ctx.strokeStyle='#bdd0ff';ctx.lineWidth=1.2;[m1,m2].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],5,0,TAU);ctx.fill();ctx.stroke()});
+  if(ext>=1){ctx.save();ctx.setLineDash([2,3]);ctx.strokeStyle='rgba(240,192,96,.7)';ctx.beginPath();ctx.arc(mid[0],mid[1],11,0,TAU);ctx.stroke();ctx.restore();
+   const turn=Math.floor((u-.9)/1.5),from=turn%2?zlink.b:zlink.a,sf=turn%2?pb:pa,ef=turn%2?pa:pb,talking=u<zlink.dur-1.3;
+   zk-=dt;if(talking&&zk<=0){zk=.14;zpk.push({sx:sf[0],sy:sf[1],ex:ef[0],ey:ef[1],p:0,ch:'0123456789ABCDEF'[Math.floor(Math.random()*16)],spk:turn%2});sfx.chirp&&sfx.chirp(turn%2)}
+   ctx.save();ctx.font='10px monospace';ctx.textAlign='center';
+   for(const k of zpk){k.p+=dt*140/Math.max(30,Math.hypot(k.ex-k.sx,k.ey-k.sy));const x=lerp(k.sx,k.ex,k.p),y=lerp(k.sy,k.ey,k.p);ctx.fillStyle=k.p<.5?'rgba(255,210,100,.9)':'rgba(120,240,220,.9)';ctx.fillRect(x-4,y-5,8,10);ctx.fillStyle='#04030d';ctx.fillText(k.ch,x,y+3.5)}
+   zpk=zpk.filter(k=>k.p<1);
+   ctx.fillStyle='rgba(190,205,255,.75)';if(u<2.2)ctx.fillText('SYN → / ← ACK',mid[0],mid[1]-22);
+   if(!talking){ctx.fillStyle='rgba(230,90,110,.95)';ctx.fillText('READ_MEM → DENIED',mid[0],mid[1]-22)}
+   ctx.restore()}}
+ // 規則彈出
+ for(const p of zpop){p.l-=dt;const al=clamp(Math.min(p.l,.4)/.4,0,1)*clamp((2.8-p.l)/.15,0,1);
+  ctx.save();ctx.globalAlpha=al;ctx.fillStyle='rgba(10,8,40,.94)';ctx.strokeStyle='#f0c060';ctx.lineWidth=1.2;ctx.beginPath();ctx.rect(p.x-140,p.y-20,280,40);ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.fillStyle='#f0c060';ctx.font='bold 13px sans-serif';ctx.fillStyle='#f0c060';ctx.font='bold 15px sans-serif';ctx.fillText(ZR[p.n][1],p.x,p.y+5);ctx.restore()}
+ zpop=zpop.filter(p=>p.l>0);
+ // 生命時間軸
+ const X0=90,PX=7.8,YT=500;
+ ctx.save();ctx.fillStyle='rgba(160,175,220,.75)';ctx.font='11px sans-serif';ctx.textAlign='left';ctx.fillText(`生命時間軸　1 秒 ＝ ${zS} 年`,X0,YT-8);
+ ctx.strokeStyle='rgba(120,130,190,.3)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X0,YT+64);ctx.lineTo(X0+100*PX,YT+64);ctx.stroke();
+ ctx.textAlign='center';[0,25,50,75,100].forEach(v=>{ctx.beginPath();ctx.moveTo(X0+v*PX,YT+60);ctx.lineTo(X0+v*PX,YT+68);ctx.stroke();ctx.fillStyle='rgba(140,150,200,.7)';ctx.fillText(v+' 年',X0+v*PX,YT+82)});
+ for(const e of Z){if(e.dead>=4)continue;const age=zT-e.born,y=YT+8+(e.i%4)*14,hu=zhue(e),al=e.dead>=0?clamp(1-e.dead/4,0,1):1,hi=e.hov||zsel===e.i;
+  ctx.globalAlpha=al;ctx.strokeStyle=`hsla(${hu},70%,70%,.28)`;ctx.lineWidth=hi?2:1;ctx.beginPath();ctx.moveTo(X0,y);ctx.lineTo(X0+e.end*PX,y);ctx.stroke();
+  ctx.fillStyle=`hsl(${hu},75%,72%)`;ctx.beginPath();ctx.arc(X0+Math.min(age,100)*PX,y,hi?5:3.5,0,TAU);ctx.fill();
+  ctx.font='9px monospace';ctx.textAlign='left';ctx.fillStyle=`hsl(${hu},60%,78%)`;ctx.fillText(e.tr.id,X0+Math.min(age,100)*PX+8,y+3);
+  if(e.dead>=0){ctx.fillStyle='rgba(230,90,110,.95)';ctx.font='11px sans-serif';ctx.fillText('✕',X0+e.end*PX-4,y+4)}
+  ctx.globalAlpha=1}
+ ctx.restore();
+ if(t-z0<9){ctx.save();ctx.textAlign='center';ctx.fillStyle=`rgba(190,205,255,${clamp((9-(t-z0))/2,0,1)*.7})`;ctx.font='13px sans-serif';ctx.fillText('把游標靠近牠們',W/2,64);ctx.restore()}
+}
+function zPointer(type,e){
+ if(tab!=='zoo')return;const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+ if(type==='down'){
+  const en=zAt(mx,my);
+  if(en){zsel=en.i;zdrag={e:en,ox:en.x-mx,oy:en.y-my,moved:0,t0:performance.now(),lx:mx,ly:my};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);return}
+  const g=zLinkGeo();if(g){const d=Math.hypot(mx-g.mid[0],my-g.mid[1]);if(d<22&&zlink.t>.9){zRuleFire(5,g.mid[0],g.mid[1]-50);zlink.t=Math.max(zlink.t,zlink.dur-1.3);return}}
+  if(mx<34||mx>W-34||my<34||my>480){zEdge=1;zRuleFire(7,clamp(mx,130,W-130),clamp(my,70,420))}
+ }else if(type==='move'&&zdrag){zdrag.moved+=Math.hypot(mx-zdrag.lx,my-zdrag.ly);zdrag.lx=mx;zdrag.ly=my}
+ else if(type==='up'&&zdrag){const en=zdrag.e;if(zdrag.moved<8&&performance.now()-zdrag.t0<500){en.fl=1;zRuleFire(3,en.x,en.y-en.R-34);for(let k=0;k<10;k++){const a=Math.random()*TAU;spawn({sq:1,x:en.x+Math.cos(a)*en.R,y:en.y+Math.sin(a)*en.R,vx:Math.cos(a)*50,vy:Math.sin(a)*50,l:.6,c:'230,90,110'})}}zdrag=null}
+}
+['down','move','up'].forEach(k=>cv.addEventListener('pointer'+k,e=>zPointer(k,e)));
+window.addEventListener('pointerup',e=>{if(zdrag)zPointer('up',e)});
+
+/* ---------- 外殼 ---------- */
+function setCap(a,b){document.getElementById('cap').innerHTML='<b>'+a+'</b>'+b}
+function buildCtl(){
+ const c=document.getElementById('ctl');document.getElementById('pd').textContent={state:'單個電子意識體在生命歷程中的各種狀態',inter:'兩個意識體之間的互動型態',zoo:'意識體在系統中實際運作的樣貌',env:''}[tab]||'';
+ if(tab==='state'){c.innerHTML=STS.map(s=>`<button data-a="st:${s[0]}" class="${s[0]===st?'on':''}">${s[1]}</button>`).join('')+`<label>存在年齡 <input type="range" id="ag" min="0" max="100" value="${ageV*100|0}"><span id="agt">第 ${ageV*100|0} 年</span></label>`;
+  document.getElementById('ag').oninput=e=>{ageV=e.target.value/100;document.getElementById('agt').textContent='第 '+e.target.value+' 年'};const s=STS.find(s=>s[0]===st);setCap(s[1],s[2])}
+ else if(tab==='env'){c.innerHTML='<button data-a="gl">觸發維護重整</button>';envCap()}
+ else if(tab==='zoo'){c.innerHTML='<button data-a="zs" id="zs">時間速度：×'+zS+'</button><button data-a="zk">讓一位選擇終結</button><button data-a="zr">重置</button>';zCap()}
+ else{c.innerHTML='<button data-a="tk" class="'+(imode==='talk'?'on':'')+'">交流</button><button data-a="rj" id="rj">'+(I.rej?'對方：抗拒':'對方：接受')+'</button><button data-a="br">繁殖</button><button data-a="rs">重置</button>';updCap()}
+}
+document.addEventListener('click',e=>{
+ const sb=e.target.closest('#snd');if(sb){muted=!muted;if(!muted)audioInit();sb.textContent=muted?'聲音：關':'聲音：開';return}
+ const tb=e.target.closest('[data-tab]');
+ if(tb){sfx.ui();tab=tb.dataset.tab;fx=[];document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b===tb));if(tab==='inter'){imode='talk';resetI()}if(tab==='zoo')zReset();buildCtl();return}
+ const b=e.target.closest('[data-a]');if(!b)return;sfx.ui();const a=b.dataset.a;
+ if(a.startsWith('st:')){st=a.slice(3);fx=[];buildCtl()}
+ else if(a==='gl')glitch=0;
+ else if(a==='tk'){imode='talk';resetI();buildCtl()}
+ else if(a==='rj'){I.rej=!I.rej;buildCtl()}
+ else if(a==='br'&&(imode==='talk'?(imode='base',resetI(),buildCtl(),true):true)&&I.breed<0&&!I.child&&I.bye<0){I.eT=1;I.breed=0;sfx.breed()}
+ else if(a==='bye'&&I.bye<0){I.bye=0;sfx.bye()}
+ else if(a==='rs'){imode='base';resetI();buildCtl()}
+ else if(a==='zs'){zS=zS===1?5:zS===5?20:1;b.textContent='時間速度：×'+zS}
+ else if(a==='zk'){const al=Z.filter(e=>e.dead<0),e=Z[zsel]&&Z[zsel].dead<0?Z[zsel]:al[Math.floor(Math.random()*al.length)];if(e)e.end=zT-e.born}
+ else if(a==='zr'){zReset()}
+});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mc=[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]});
+cv.addEventListener('pointerleave',()=>{mc=[-1,-1]});
+resetI();buildCtl();
+let last=null;
+function loop(ts){if(last===null)last=ts;dt=Math.min((ts-last)/1000,.05);last=ts;t+=dt;ctx.clearRect(0,0,W,H);AMOD=1;APIT=1;NZ=0;AHZ=tab==='state'?(HZ[st]||.4):tab==='inter'?(imode==='talk'?HZ.talk:.5):tab==='zoo'?.3:.12;
+ if(tab==='state')sceneState();else if(tab==='env')sceneEnv();else if(tab==='zoo')sceneZoo();else if(imode==='talk')sceneTalk();else sceneInter();
+ updFx();audioUpdate();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
